@@ -1,0 +1,9 @@
+venv/
+__pycache__/
+*.pyc
+*.png
+*.url
+*.vbs
+Start_Server.bat
+Stop_Server.bat
+Generate_QR.bat

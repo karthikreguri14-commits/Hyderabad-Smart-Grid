@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hyderabad Smart-Grid: Infrastructure Optimizer</title>
+    
+    <!-- Cytoscape for graph rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.26.0/cytoscape.min.js"></script>
+    
+    <!-- Google Fonts for Cyberpunk Aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Cyberpunk/Neon Dark Mode Aesthetic */
+        :root {
+            --bg-dark: #0a0b10;
+            --text-light: #ffffff;
+            --neon-blue: #00f2ff;
+            --neon-pink: #f200ff;
+            --dark-panel: #14151f;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(0, 242, 255, 0.05) 0%, transparent 60%),
+                linear-gradient(rgba(0, 242, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 30px 30px, 30px 30px;
+        }
+
+        /* Dashboard Header */
+        header {
+            background: linear-gradient(180deg, rgba(20, 21, 31, 1) 0%, rgba(10, 11, 16, 0.8) 100%);
+            border-bottom: 2px solid var(--neon-blue);
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            z-index: 10;
+        }
+
+        h1 {
+            font-family: 'Orbitron', sans-serif;
+            margin: 0;
+            font-size: 1.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3), 0 0 20px var(--neon-blue);
+        }
+
+        .stats {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .stat-box {
+            background-color: var(--dark-panel);
+            border: 1px solid rgba(0, 242, 255, 0.3);
+            border-radius: 4px;
+            padding: 10px 20px;
+            text-align: right;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 3px;
+            height: 100%;
+            background-color: var(--neon-blue);
+            box-shadow: 0 0 10px var(--neon-blue);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--neon-blue);
+            text-shadow: 0 0 10px rgba(0, 242, 255, 0.5);
+        }
+
+        #status-indicator {
+            color: #ff3366;
+            text-shadow: 0 0 10px #ff3366;
+            transition: all 0.5s ease;
+        }
+
+        /* Controls */
+        .controls {
+            padding: 20px 30px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none; /* Let clicks pass through background */
+            position: absolute;
+            bottom: 30px;
+            width: 100%;
+            box-sizing: border-box;
+            gap: 20px;
+        }
+
+        button {
+            font-family: 'Orbitron', sans-serif;
+            background: rgba(20, 21, 31, 0.8);
+            color: var(--neon-blue);
+            border: 2px solid var(--neon-blue);
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 15px rgba(0, 242, 255, 0.3), inset 0 0 15px rgba(0, 242, 255, 0.1);
+            position: relative;
+            overflow: hidden;
+            pointer-events: auto; /* Re-enable pointer events for button */
+            backdrop-filter: blur(5px);
+        }
+
+        button:hover {
+            background: var(--neon-blue);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--neon-blue), inset 0 0 20px rgba(255, 255, 255, 0.5);
+            text-shadow: none;
+            font-weight: 900;
+        }
+
+        button.secondary {
+            border-color: var(--neon-pink);
+            color: var(--neon-pink);
+            box-shadow: 0 0 15px rgba(242, 0, 255, 0.3), inset 0 0 15px rgba(242, 0, 255, 0.1);
+        }
+
+        button.secondary:hover {
+            background: var(--neon-pink);
+            color: var(--bg-dark);
+            box-shadow: 0 0 30px var(--neon-pink), inset 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        button::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(transparent, rgba(255, 255, 255, 0.1), transparent);
+            transform: rotate(45deg);
+            animation: scanline 3s linear infinite;
+        }
+
+        @keyframes scanline {
+            0% { transform: translate(-50%, -50%) rotate(45deg); }
+            100% { transform: translate(50%, 50%) rotate(45deg); }
+        }
+
+        /* Graph Container */
+        #cy {
+            flex: 1;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Info Popup */
+        #info-panel {
+            display: none;
+            position: absolute;
+            background: rgba(10, 11, 16, 0.95);
+            border: 1px solid var(--neon-blue);
+            border-left: 4px solid var(--neon-blue);
+            padding: 15px;
+            z-index: 100;
+            color: #fff;
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+            backdrop-filter: blur(10px);
+            border-radius: 4px;
+            font-family: 'Rajdhani', sans-serif;
+            pointer-events: none;
+        }
+        
+        #info-panel h3 {
+            margin: 0 0 10px 0;
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-blue);
+            font-size: 1.1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Hyderabad Smart-Grid</h1>
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">Total Cable Length Saved</div>
+                <div class="stat-value" id="cable-saved">0 <span style="font-size: 0.9rem">KM</span></div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">Grid Status</div>
+                <div class="stat-value" id="status-indicator">UNOPTIMIZED</div>
+            </div>
+        </div>
+    </header>
+
+    <div id="cy"></div>
+    <div id="info-panel"></div>
+
+    <div class="controls">
+        <button id="optimize-btn">Optimize Infrastructure</button>
+        <button id="download-btn" class="secondary" style="display: none;">Download Master Plan</button>
+    </div>
+
+    <script>
+        // Graph Data Representation for Hyderabad Hubs (WITH PERFECT CENTERED GEOGRAPHICS)
+        const nodes = [
+            { id: 'Secunderabad', label: 'Secunderabad Hub', position: { x: 500, y: 100 } },
+            { id: 'HITEC_City', label: 'HITEC-City Hub', position: { x: 250, y: 250 } },
+            { id: 'Jubilee_Hills', label: 'Jubilee Hills Hub', position: { x: 400, y: 300 } },
+            { id: 'Gachibowli', label: 'Gachibowli Hub', position: { x: 100, y: 400 } },
+            { id: 'Banjara_Hills', label: 'Banjara Hills Hub', position: { x: 550, y: 350 } },
+            { id: 'Charminar', label: 'Charminar Hub', position: { x: 500, y: 600 } },
+            { id: 'LB_Nagar', label: 'LB-Nagar Hub', position: { x: 850, y: 450 } }
+        ];
+
+        // Potential grid lines (cabling distances in KM)
+        const rawEdges = [
+            { source: 'Charminar', target: 'Banjara_Hills', weight: 9 },      // ~9 KM
+            { source: 'Charminar', target: 'Secunderabad', weight: 10 },     // ~10 KM
+            { source: 'Charminar', target: 'LB_Nagar', weight: 13 },         // ~13 KM
+            { source: 'Banjara_Hills', target: 'Jubilee_Hills', weight: 3 }, // ~3 KM
+            { source: 'Banjara_Hills', target: 'Secunderabad', weight: 9 },  // ~9 KM
+            { source: 'Jubilee_Hills', target: 'HITEC_City', weight: 5 },    // ~5 KM
+            { source: 'Jubilee_Hills', target: 'Gachibowli', weight: 7 },    // ~7 KM
+            { source: 'HITEC_City', target: 'Gachibowli', weight: 4 },       // ~4 KM
+            { source: 'Secunderabad', target: 'LB_Nagar', weight: 15 },      // ~15 KM
+            { source: 'Secunderabad', target: 'HITEC_City', weight: 17 },    // ~17 KM
+            { source: 'Gachibowli', target: 'LB_Nagar', weight: 32 }         // ~32 KM
+        ];
+
+        // Prepare data for backend payload
+        const edgesForBackend = rawEdges.map((e, index) => ({
+            id: `e${index}`,
+            source: e.source,
+            target: e.target,
+            weight: e.weight
+        }));
+
+        // Initialize Cytoscape.js
+        const cyNodes = nodes.map(n => ({ data: { id: n.id, label: n.label }, position: n.position }));
+        const cyEdges = edgesForBackend.map(e => ({ data: { id: e.id, source: e.source, target: e.target, weight: e.weight, formattedWeight: e.weight + ' KM' } }));
+
+        const cy = cytoscape({
+            container: document.getElementById('cy'),
+            elements: [...cyNodes, ...cyEdges],
+            style: [
+                {
+                    selector: 'node',
+                    style: {
+                        'background-color': '#14151f',
+                        'border-width': 2,
+                        'border-color': '#ffffff',
+                        'label': 'data(label)',
+                        'color': '#ffffff',
+                        'font-family': 'Rajdhani',
+                        'font-size': '14px',
+                        'text-valign': 'bottom',
+                        'text-halign': 'center',
+                        'text-margin-y': '10px',
+                        'width': '35px',
+                        'height': '35px',
+                        'shadow-blur': 15,
+                        'shadow-color': '#ffffff',
+                        'shadow-opacity': 0.5,
+                        'transition-property': 'background-color, border-color, shadow-color',
+                        'transition-duration': '0.3s'
+                    }
+                },
+                {
+                    selector: 'node:hover',
+                    style: {
+                        'background-color': '#00f2ff',
+                        'border-color': '#ffffff',
+                        'shadow-blur': 25,
+                        'shadow-color': '#00f2ff'
+                    }
+                },
+                {
+                    selector: 'edge',
+                    style: {
+                        'width': 2,
+                        'line-color': '#333344', // Dim default color for unoptimized grid lines
+                        'label': 'data(formattedWeight)',
+                        'font-size': '12px',
+                        'color': '#888',
+                        'text-background-opacity': 1,
+                        'text-background-color': '#0a0b10',
+                        'text-background-padding': '3px',
+                        'curve-style': 'bezier',
+                        'transition-property': 'line-color, width, shadow-color, shadow-blur',
+                        'transition-duration': '0.5s'
+                    }
+                },
+                {
+                    // Style applied via code to MST edges
+                    selector: '.mst-edge',
+                    style: {
+                        'width': 6,
+                        'line-color': '#00f2ff', // Electric Cyan
+                        'shadow-blur': 20,
+                        'shadow-color': '#00f2ff',
+                        'shadow-opacity': 1,
+                        'color': '#00f2ff',
+                        'font-weight': 'bold',
+                        'z-index': 100
+                    }
+                },
+                {
+                    // Style applied via code to MST nodes
+                    selector: '.mst-node',
+                    style: {
+                        'border-color': '#00f2ff',
+                        'background-color': 'rgba(0, 242, 255, 0.2)',
+                        'shadow-color': '#00f2ff'
+                    }
+                }
+            ],
+            layout: {
+                name: 'preset', // Uses our specific X,Y coordinates
+                padding: 100,
+                fit: true
+            },
+            userPanningEnabled: false,
+            userZoomingEnabled: false,
+            autoungrabify: true, // Prevents nodes from moving
+            boxSelectionEnabled: false
+        });
+
+        // Interactive Information Panels on Hover
+        cy.on('mouseover', 'node', function(evt){
+            var node = evt.target;
+            const panel = document.getElementById('info-panel');
+            panel.innerHTML = `
+                <h3>${node.data('label')}</h3>
+                Power Load Demand: <strong>${Math.floor(Math.random() * 400 + 100)} MW</strong><br/>
+                Grid Core Status: <span style="color:#00f2ff">ONLINE</span><br/>
+                Encryption Level: AES-256
+            `;
+            panel.style.display = 'block';
+            panel.style.left = (evt.renderedPosition.x + 20) + 'px';
+            panel.style.top = (evt.renderedPosition.y - 20) + 'px';
+        });
+
+        cy.on('mouseout', 'node', function(evt){
+            document.getElementById('info-panel').style.display = 'none';
+        });
+
+        // Run MST Optimization
+        document.getElementById('optimize-btn').addEventListener('click', async () => {
+            const btn = document.getElementById('optimize-btn');
+            btn.textContent = 'Optimizing...';
+            btn.disabled = true;
+
+            try {
+                // Call Python/Flask backend
+                const response = await fetch('/solve', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        nodes: nodes.map(n => n.id),
+                        edges: edgesForBackend
+                    })
+                });
+
+                if (!response.ok) throw new Error('API Error');
+                
+                const data = await response.json();
+                
+                // Clear previous MST styles
+                cy.elements().removeClass('mst-edge').removeClass('mst-node');
+                
+                let contractText = "========================================\n";
+                contractText += "  HYDERABAD SMART-GRID MASTER PLAN\n";
+                contractText += "  ALGORITHM: PRIM'S MINIMUM SPANNING TREE\n";
+                contractText += "========================================\n\n";
+                contractText += "AUTHORIZED CABLE INSTALLATIONS:\n";
+
+                // Animate MST edges sequentially for visual effect
+                data.mst_edges.forEach((edgeId, index) => {
+                    setTimeout(() => {
+                        const edge = cy.getElementById(edgeId);
+                        edge.addClass('mst-edge');
+                        edge.source().addClass('mst-node');
+                        edge.target().addClass('mst-node');
+                        
+                        // Add to contract
+                        contractText += `- Connect ${edge.source().id().replace('_', ' ')} => ${edge.target().id().replace('_', ' ')} (${edge.data('weight')} KM)\n`;
+                        
+                        // After last animation completes
+                        if(index === data.mst_edges.length - 1) {
+                            // Update Dashboard
+                            document.getElementById('cable-saved').innerHTML = `${data.length_saved} <span style="font-size: 0.9rem">KM</span>`;
+                            const statusEl = document.getElementById('status-indicator');
+                            statusEl.textContent = 'GRID OPTIMIZED';
+                            statusEl.style.color = '#00f2ff';
+                            statusEl.style.textShadow = '0 0 10px #00f2ff';
+                            
+                            btn.textContent = 'Re-run Optimization';
+                            btn.disabled = false;
+                            
+                            // Setup Download Button
+                            contractText += `\n>> TOTAL EFFICIENCY SECURED: ${data.length_saved} KM SAVED\n`;
+                            contractText += `>> SYSTEM STATUS: FULLY OPTIMIZED & ONLINE`;
+                            
+                            const dBtn = document.getElementById('download-btn');
+                            dBtn.style.display = 'inline-block';
+                            dBtn.onclick = () => {
+                                const blob = new Blob([contractText], {type: 'text/plain'});
+                                const url = URL.createObjectURL(blob);
+                                const a = document.createElement('a');
+                                a.href = url;
+                                a.download = 'SmartGrid_MasterPlan.txt';
+                                a.click();
+                            };
+                        }
+                    }, index * 400); // 400ms delay between each edge glowing
+                });
+
+            } catch (err) {
+                console.error('Failed to optimize:', err);
+                alert('Connection to backend failed. Ensure Flask server is running.');
+                btn.textContent = 'Optimize Infrastructure';
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
