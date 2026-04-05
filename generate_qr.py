@@ -15,10 +15,8 @@ def get_local_ip():
         s.close()
     return IP
 
-# 1. Get the exact URL that a phone on the same Wi-Fi needs to use
-local_ip = get_local_ip()
-port = 5000
-url = f"http://{local_ip}:{port}"
+# 1. Use the official live Vercel URL for global access
+url = "https://hyderabad-smart-grid.vercel.app/"
 
 print(f"Generating QR Code for Mobile Scanning...")
 print(f"Network URL: {url}")
