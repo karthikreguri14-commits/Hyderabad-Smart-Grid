@@ -9,8 +9,9 @@ CORS(app) # Enables Cross-Origin Resource Sharing for local or decoupled deploym
 
 @app.route('/')
 def home():
-    # Serve the single-page application frontend
-    return send_file('index.html')
+    # Production-ready path for serverless environments (Vercel/Lambda)
+    # This ensures index.html is found regardless of the working directory.
+    return send_file(os.path.join(os.path.dirname(__file__), 'index.html'))
 
 @app.route('/solve', methods=['POST'])
 def solve_mst():
